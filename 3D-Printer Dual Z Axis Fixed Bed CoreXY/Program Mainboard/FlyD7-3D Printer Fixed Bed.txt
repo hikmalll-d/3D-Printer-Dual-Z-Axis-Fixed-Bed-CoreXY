@@ -1,0 +1,418 @@
+####################################################################################
+#                         3D MELLOW /FLY-D7                                        #
+####################################################################################
+#####################################################################
+#                               Notes                               #
+#####################################################################
+## ***Things to check/modify:***
+## MCU path                                  [mcu]
+## Printer movement range                    xyz position
+## Thermistor type                           [extruder] and [heater_bed]
+## Z-axis endstop stop position              [homing_override]
+## Z-axis endstop offset                     [stepper_z]
+## PID tuning                                [extruder] and [heater_bed]
+## Extruder motor step calibration           [extruder]
+
+#####################################################################
+#                            File Inclusion                         #
+#####################################################################
+# [include fluidd.cfg]          # Include FLUIDD configuration file
+[include mainsail.cfg]          # Include MAINSAIL configuration file
+[include timelapse.cfg]         # Include TIMELAPSE configuration file
+#[include eddy.cfg]              # Include EDDY configuration file
+
+# Choose the file to use as per your preference.
+
+#####################################################################
+#                          Mainboard Configuration                  #
+#####################################################################
+[mcu]                           # FLY Mainboard ID
+serial: /dev/serial/by-id/usb-Klipper_stm32f072xb_12345-if00 
+### To find the USB firmware ID, use: ls -l /dev/serial/by-id/
+### Replace /dev/serial/by-id/usb-Klipper_stm32f407xx_XXXXXXXXXXXXXXXXXXXXX with the ID you found.
+#canbus_uuid: e51d5c71a901
+### To find the CAN firmware ID, use: ~/klippy-env/bin/python ~/klipper/scripts/canbus_query.py can0
+### Replace "serial" with "canbus_uuid" and add the ID.
+
+#####################################################################
+#                        Printer and Acceleration                   #
+#####################################################################
+[printer]                       # Printer settings
+kinematics: corexy              # Kinematics structure: cartesian or corexy
+max_velocity: 300               # Maximum printer speed
+max_accel: 3000                 # Maximum acceleration (recommended max: 3000)
+max_z_velocity: 15              # Maximum Z-axis speed
+max_z_accel: 100                # Maximum Z-axis acceleration
+square_corner_velocity: 5.0     # Cornering speed; lower values reduce inertia effects.
+
+#####################################################################
+#                          Temperature Monitoring                   #
+#####################################################################
+[temperature_sensor Fly-D7-board]     # FLY Mainboard temperature sensor (customizable)
+sensor_type: temperature_mcu    # Sensor type linked to MCU (default)
+#--------------------------------------------------------------------
+[temperature_sensor FLY-D7-host]      # Host temperature sensor
+sensor_type: temperature_host   # Sensor type linked to the host
+#--------------------------------------------------------------------
+# [temperature_sensor Box]        # Enclosure temperature sensor (requires an extra sensor)
+# sensor_type: ATC Semitec 104GT-2  # Sensor model
+# sensor_pin: PA4                 # Signal pin
+
+
+#####################################################################
+#             X/Y Stepper Motor Settings                            #
+#####################################################################
+#   B Motor ---- Motor A 
+#   |                  |
+#   |------Extruder-----|
+#   |                  |
+#   |                  |
+#          Front
+
+#####################################################################
+#                  X-Axis Stepper Motor                             #
+#####################################################################
+[stepper_x]
+step_pin: PC14                      # X-axis motor step pin
+dir_pin: PC13                       # X-axis motor direction pin (add "!" to invert direction)
+enable_pin: !PC15                   # X-axis motor enable pin (add "!" to enable correctly)
+rotation_distance: 40               # Pulley circumference in mm (e.g., 2GT-20T = 40, 2GT-16T = 32)
+microsteps: 16                      # Microstepping setting (higher = better quality but higher load)
+full_steps_per_rotation: 200        # Steps per motor rotation (1.8° motor: 200, 0.9° motor: 400)
+endstop_pin: !PB3                   # Endstop pin (use normally closed and add "!" to invert the state)
+position_min: 0                     # Minimum X-axis position
+position_endstop: 0                 # Endstop position (250mm-300mm-350mm)
+position_max: 450                   # Maximum X-axis position (250mm-300mm-350mm)
+homing_speed: 50                    # Homing speed (max: 100; lower speeds recommended)
+homing_retract_dist: 5              # Retract distance after first endstop trigger
+step_pulse_duration: 0.000004       # Step pulse duration (e.g., 4μs)
+#--------------------------------------------------------------------
+## Ensure correct driver configuration (2208 or 2209)
+[tmc2209 stepper_x]                 # X-Axis Stepper Driver Configuration - TMC2209
+uart_pin: PB7                       # UART communication pin
+interpolate: False                  # Enable/disable 256 microstep interpolation (True/False)
+run_current: 0.8                    # Motor current (in Amps)
+sense_resistor: 0.110               # Driver sense resistor value (do not change)
+stealthchop_threshold: 500          # Silent operation threshold (set to 0 for no silence)
+#--------------------------------------------------------------------
+#[tmc5160 stepper_x]                 # Stepper Driver Configuration - TMC5160
+#cs_pin: PB7                         # SPI chip-select pin
+#spi_bus: spi2
+#run_current: 0.800                  # Motor current (in Amps)
+#interpolate: False                  # Enable/disable 256 microstep interpolation (True/False)
+#sense_resistor: 0.075               # Driver sense resistor value (use 0.033 for 5160 Pro)
+#stealthchop_threshold: 500          # Silent operation threshold (set to 0 for no silence)
+
+#####################################################################
+#                  Y-Axis Stepper Motor                            #
+#####################################################################
+[stepper_y]
+step_pin: PA1                       # Pin pulsa motor sumbu Y
+dir_pin: PA0                        # Pin arah motor sumbu Y, tambahkan tanda seru (!) untuk membalik arah gerakan
+enable_pin: !PA2                    # Pin enable motor sumbu Y, tambahkan tanda seru (!) agar motor bekerja
+rotation_distance: 40               # Panjang keliling pulley utama dalam mm (2GT-20T = 40 mm, 2GT-16T = 32 mm)
+microsteps: 16                      # Pengaturan mikrostep, semakin tinggi semakin baik, tapi beban kontrol utama bertambah
+full_steps_per_rotation: 200        # Jumlah pulsa per rotasi motor (motor 1.8° = 200, motor 0.9° = 400)
+endstop_pin: !PD2                   # Pin saklar batas, gunakan saklar tipe normal tertutup (NC) dan tambahkan tanda seru (!)
+position_min: 0                     # Perjalanan minimum sumbu Y
+position_endstop: 0               # Posisi saklar batas (250 mm - 300 mm - 350 mm)
+position_max: 450                   # Perjalanan maksimum sumbu Y
+homing_speed: 50                    # Kecepatan saat proses homing, maksimum 100
+homing_retract_dist: 5              # Jarak mundur setelah saklar batas pertama kali ditekan
+#--------------------------------------------------------------------
+
+## Pastikan jenis driver motor diatur dengan benar (2208 atau 2209)
+[tmc2209 stepper_y]                 # Konfigurasi driver motor TMC2209 untuk sumbu Y
+uart_pin: PC3                       # Definisi pin komunikasi UART
+interpolate: False                  # Aktifkan interpolasi 256 mikrostep (True = aktif, False = nonaktif)
+run_current: 0.8                    # Arus kerja motor (dalam satuan mA)
+sense_resistor: 0.110               # Jangan ubah nilai resistor pengukuran driver
+stealthchop_threshold: 500          # Ambang batas mode senyap (atur ke 0 jika tidak diperlukan)
+
+#####################################################################
+#                  Z-Axis Stepper Motor                            #
+#####################################################################
+[stepper_z]
+step_pin: PC5                      # Pin pulsa motor Z2
+dir_pin: !PC4                       # Pin arah motor Z2
+enable_pin: !PB0
+# step_pin: PA5                       # Pin pulsa motor Z
+# dir_pin: PA4                       # Pin arah motor Z, tambahkan tanda seru (!) untuk membalik arah gerakan
+# enable_pin: !PA6                    # Pin enable motor Z, tambahkan tanda seru (!) agar motor bekerja
+rotation_distance: 3.2               # Pitch ulir (8 mm, sesuaikan dengan ulir sekrup yang digunakan)
+full_steps_per_rotation: 200        # Jumlah pulsa per rotasi motor (motor 1.8° = 200, motor 0.9° = 400)
+microsteps: 16                      # Pengaturan mikrostep
+# endstop_pin: probe:z_virtual_endstop
+endstop_pin: !PA9                   # Pin saklar batas
+#position_endstop: -0.5              # Posisi saklar batas (dalam mm)
+position_min: -15                   # Perjalanan minimum sumbu Z
+position_max: 630                   # Perjalanan maksimum sumbu Z
+homing_speed: 5                     # Kecepatan homing maksimum 20
+second_homing_speed: 3              # Kecepatan homing kedua maksimum 10
+homing_retract_dist: 0              # Jarak mundur setelah homing
+step_pulse_duration: 0.000004       # Durasi pulsa step (4 µs)
+
+[tmc2209 stepper_z]
+uart_pin: PA7
+# uart_pin: PA3                       # Pin komunikasi UART driver
+interpolate: False                  # Interpolasi 256 mikrostep
+run_current: 0.8                    # Arus kerja motor (dalam mA)
+sense_resistor: 0.110               # Jangan ubah nilai resistor pengukuran
+stealthchop_threshold: 500          # Ambang batas mode senyap (atur ke 0 jika tidak diperlukan)
+
+[stepper_z1]
+step_pin: PA5                       # Pin pulsa motor Z
+dir_pin: !PA4                       # Pin arah motor Z, tambahkan tanda seru (!) untuk membalik arah gerakan
+enable_pin: !PA6  
+# endstop_pin: probe:virtual_endstop
+# step_pin: PC5                      # Pin pulsa motor Z2
+# dir_pin: PC4                       # Pin arah motor Z2
+# enable_pin: !PB0                   # Pin enable motor Z2
+rotation_distance: 3.2               # Pitch ulir (8 mm, sesuaikan dengan ulir sekrup yang digunakan)
+full_steps_per_rotation: 200        # Jumlah pulsa per rotasi motor
+microsteps: 16                      # Pengaturan mikrostep
+step_pulse_duration: 0.000004       # Durasi pulsa step (4 µs)
+
+[tmc2209 stepper_z1]
+uart_pin: PA3
+# uart_pin: PA7                       # Pin komunikasi UART driver
+interpolate: False                  # Interpolasi 256 mikrostep
+run_current: 0.8                    # Arus kerja motor (dalam mA)
+sense_resistor: 0.110               # Jangan ubah nilai resistor pengukuran
+stealthchop_threshold: 500          # Ambang batas mode senyap (atur ke 0 jika tidak diperlukan)
+
+#####################################################################
+#                  E-Axis Stepper Motor                            #
+#####################################################################
+[extruder]                          # Extruder
+step_pin: PB10                       # Pin pulsa langkah motor ekstruder
+dir_pin: !PB2                       # Pin arah motor ekstruder
+enable_pin: !PB11                    # Pin enable motor ekstruder
+## Saat melakukan kalibrasi ekstruder, perbarui nilai berikut:
+## Misalnya, jika Anda meminta panjang material 100 mm, tetapi hasil aktualnya adalah 102:
+## rotation_distance = <nilai rotation_distance lama> * <panjang ekstrusi aktual> / <panjang ekstrusi yang diminta>
+## Contoh kalibrasi: 22.44 = nilai lama 22 * nilai aktual 102 / target 100
+rotation_distance: 13.6884            # Nilai langkah
+gear_ratio: 50:17                   # Rasio gir (contoh: BMG = 50:17)
+microsteps: 16                      # Pengaturan mikro-langkah; semakin tinggi, semakin halus, tetapi beban prosesor lebih besar
+full_steps_per_rotation: 200        # Langkah per rotasi (200 untuk motor 1.8°, 400 untuk 0.9°)
+nozzle_diameter: 0.400              # Diameter nozzle
+filament_diameter: 1.75             # Diameter filamen
+heater_pin: PC6                    # Pin untuk pemanas ekstruder
+sensor_type: Generic 3950    # Jenis sensor suhu (misal: Generic 3950, ATC Semitec 104GT-2, PT1000)
+sensor_pin: PC2                     # Pin sensor, terhubung ke ADC_0
+min_temp: 10                        # Suhu minimum (melampaui nilai ini memicu penghentian darurat)
+max_temp: 350                       # Suhu maksimum (melampaui nilai ini memicu penghentian darurat)
+max_power: 1.0                      # Daya maksimum untuk pemanas
+min_extrude_temp: 170               # Suhu minimum untuk ekstrusi
+pressure_advance: 0.05              # Penyesuaian tekanan (usahakan di bawah 1.0)
+pressure_advance_smooth_time: 0.040 # Waktu penyesuaian tekanan (default: 0.040)
+# PID untuk suhu nozzle:
+#control: pid
+#pid_kp: 26.213
+#pid_ki: 1.304
+#pid_kd: 131.721
+step_pulse_duration: 0.000004       # Durasi pulsa step (4 µs)
+
+[tmc2209 extruder]                  # Pengaturan driver motor TMC2209
+uart_pin: PB1                      # Pin UART untuk komunikasi
+interpolate: False                  # Aktifkan interpolasi mikro-langkah 256 (True/False)
+run_current: 0.5                    # Arus operasi motor
+sense_resistor: 0.110               # Resistor penginderaan (jangan diubah)
+
+#####################################################################
+#                          Heater                                   #
+#####################################################################
+[heater_bed]
+heater_pin: PC7                     # Pin untuk pemanas heatbed
+sensor_type: Generic 3950           # Jenis sensor suhu heatbed
+sensor_pin: PC0                     # Pin sensor heatbed
+max_power: 0.5                      # Daya maksimum untuk heatbed
+min_temp: 0                         # Suhu minimum (melampaui nilai ini memicu penghentian darurat)
+max_temp: 120                       # Suhu maksimum (melampaui nilai ini memicu penghentian darurat)
+# PID untuk suhu heatbed:
+control: pid
+pid_kp: 58.437
+pid_ki: 2.347
+pid_kd: 363.769
+
+#####################################################################
+#                          Fan                                      #
+#####################################################################
+[fan]                          # Kipas pendingin model
+pin: PC9                       # Pin sinyal untuk kipas
+kick_start_time: 0.5           # Waktu mulai kipas (jangan diubah)
+off_below: 0.10                # Nilai minimum kipas bekerja (jangan diubah)
+
+#####################################################################
+#                          Heater Fan                               #
+#####################################################################
+[heater_fan hotend_fan]        # Kipas pendingin untuk hotend
+pin: PC8                       # Pin sinyal untuk kipas
+max_power: 1.0                 # Kecepatan maksimum kipas
+kick_start_time: 0.5           # Waktu mulai kipas (jangan diubah)
+heater: extruder               # Perangkat terkait (hotend/extruder)
+heater_temp: 50                # Suhu hotend untuk memulai kipas (dalam °C)
+fan_speed: 1.0                 # Kecepatan kipas (1.0 = 100%)
+
+#####################################################################
+#                          Auto Bed Leveling Probe                  #
+#####################################################################
+# [probe]
+# pin: ^PB4                      # Pin sensor probe
+# x_offset: 0                    # Offset sensor terhadap nozzle di sumbu X
+# y_offset: 25.0                 # Offset sensor terhadap nozzle di sumbu Y
+# z_offset: 0                    # Offset sensor terhadap nozzle di sumbu Z
+# speed: 10.0                    # Kecepatan leveling
+# samples: 3                     # Jumlah pengambilan sampel
+# samples_result: median         # Cara mengambil hasil (median = nilai tengah)
+# sample_retract_dist: 4.0       # Jarak retraksi probe setelah setiap pengukuran
+# samples_tolerance: 0.006       # Toleransi antar-sampel (terlalu kecil dapat meningkatkan jumlah percobaan)
+# samples_tolerance_retries: 3   # Jumlah pengulangan jika toleransi terlampaui
+
+#####################################################################
+#                         Homing Override Z                         #
+#####################################################################
+# [homing_override]
+# axes: z                        # Konfigurasi untuk sumbu Z
+# set_position_z: 0              # Posisi Z setelah homing selesai
+# gcode:
+#    G90                         # Gunakan mode absolut
+#    G0 Z5 F600                  # Naikkan nozzle ke posisi Z=5 dengan kecepatan F=600
+#    G28 X Y                     # Lakukan homing untuk X dan Y
+#    ## Perbarui posisi X dan Y berikut sesuai dengan lokasi saklar batas Z di printer Anda
+#    G0 X-10 Y-10 F3600          # Gerakkan nozzle ke posisi X dan Y tertentu
+#    G28 Z                       # Lakukan homing untuk sumbu Z
+#    G0 Z10 F1800                # Naikkan nozzle ke Z=10 setelah selesai homing
+
+#####################################################################
+#            Konfigurasi Homing Berdasarkan Ukuran Printer          #
+#####################################################################   
+#G0 X125 Y125 Z30 F3600   # Hapus tanda '#' untuk printer ukuran 250mm
+#z_positions:
+#   -50, 18
+#   125, 298
+#   300, 18
+#points:
+#   30, 5
+#   125, 195
+#   220, 5
+
+#G0 X150 Y150 Z30 F3600   # Hapus tanda '#' untuk printer ukuran 300mm
+#z_positions:
+#   -50, 18
+#   150, 348
+#   350, 18
+#points:
+#   30, 5
+#   150, 245
+#   270, 5
+
+#G0 X175 Y175 Z30 F3600   # Hapus tanda '#' untuk printer ukuran 350mm
+#z_positions:
+#   -50, 18
+#   175, 398
+#   400, 18
+#points:
+#   30, 5
+#   175, 295
+#   320, 5
+
+# speed: 100                   # Kecepatan leveling
+# horizontal_move_z: 10        # Tinggi awal Z sebelum leveling
+# retry_tolerance: 0.0075      # Toleransi kesalahan leveling (dalam mm)
+# retries: 5                   # Jumlah percobaan ulang jika toleransi terlampaui
+
+#####################################################################
+#                      Bed Mesh Calibration                         #
+#####################################################################
+[bed_mesh]
+speed: 50                    # Kecepatan kalibrasi
+horizontal_move_z: 5         # Ketinggian sumbu Z sebelum bergerak ke titik berikutnya
+mesh_min: 30,30              # Koordinat titik kalibrasi minimum (x, y)
+mesh_max: 270, 270           # Koordinat titik kalibrasi maksimum (x, y)
+probe_count: 4,4             # Jumlah titik sampling (4x4 = 16 titik)
+mesh_pps: 2,2                # Jumlah titik interpolasi tambahan
+algorithm: bicubic           # Model algoritma
+bicubic_tension: 0.2         # Jangan ubah interpolasi algoritma ini
+
+[idle_timeout]
+timeout: 1800                # Heatbed akan mati otomatis jika idle selama lebih dari 30 menit
+
+#####################################################################
+#                       Makro G-code Custom                         #
+#####################################################################
+[gcode_macro PRINT_START]
+gcode:
+    G92 E0                         # Reset extruder
+    BED_MESH_CLEAR                 # Hapus jaring heatbed
+    G28                            # Home semua sumbu
+    Z_TILT_ADJUST                  # Leveling gantry
+    G28                            # Home semua sumbu
+    G1 Z20 F3000                   # Pindahkan nozzle menjauh dari heatbed
+    BED_MESH_PROFILE LOAD=default  # Muat jaring heatbed default
+
+[gcode_macro PRINT_HUAXIAN]
+gcode:
+    G1 Z5 F3000                    # Naikkan nozzle sejauh 5mm
+    G92 E0                         # Reset extruder
+    G90                            # Gunakan koordinat absolut
+    G0 X5 Y1 F6000                 # Pindah ke posisi (X5, Y1) dengan kecepatan 100mm/s
+    G0 Z0.4                        # Turunkan nozzle ke ketinggian 0.4mm
+    G91                            # Gunakan koordinat relatif
+    G1 X100 E20 F1200              # Gerakkan nozzle 100mm ke kanan, ekstrusi 20mm filament
+    G1 Y1                          # Gerakkan nozzle 1mm ke depan
+    G1 X-100 E20 F1200             # Gerakkan nozzle 100mm ke kiri, ekstrusi 20mm filament
+    G0 Z5                          # Naikkan nozzle sejauh 5mm
+    G1 E-5.0 F3600                 # Retraksi filament 5mm
+    G92 E0                         # Reset extruder
+    G90                            # Gunakan koordinat absolut
+
+[gcode_macro PRINT_END]
+gcode:
+    {% set max_x = printer.configfile.config["stepper_x"]["position_max"]|float %}
+    {% set max_y = printer.configfile.config["stepper_y"]["position_max"]|float %}
+    {% set max_z = printer.configfile.config["stepper_z"]["position_max"]|float %}
+
+    {% if printer.toolhead.position.x < (max_x - 20) %}
+        {% set x_safe = 20.0 %}
+    {% else %}
+        {% set x_safe = -20.0 %}
+    {% endif %}
+
+    {% if printer.toolhead.position.y < (max_y - 20) %}
+        {% set y_safe = 20.0 %}
+    {% else %}
+        {% set y_safe = -20.0 %}
+    {% endif %}
+
+    {% if printer.toolhead.position.z < (max_z - 2) %}
+        {% set z_safe = 2.0 %}
+    {% else %}
+        {% set z_safe = max_z - printer.toolhead.position.z %}
+    {% endif %}
+
+    M400                              # Tunggu hingga buffer kosong
+    G92 E0                            # Reset extruder
+    G1 E-10.0 F3600                   # Retraksi filament 10mm
+    G91                               # Gunakan koordinat relatif
+    G0 Z{z_safe} F3600                # Naikkan nozzle
+    G0 X{x_safe} Y{y_safe} F20000     # Pindahkan nozzle untuk membersihkan stringing
+    M104 S0                           # Matikan hotend
+    M140 S0                           # Matikan heatbed
+    M106 S0                           # Matikan kipas model
+    G90                               # Gunakan koordinat absolut
+    G0 X{max_x / 2} Y{max_y} F3600    # Parkir nozzle di tengah belakang
+    BED_MESH_CLEAR                    # Hapus mesh heatbed
+
+#*# <---------------------- SAVE_CONFIG ---------------------->
+#*# DO NOT EDIT THIS BLOCK OR BELOW. The contents are auto-generated.
+#*#
+#*# [extruder]
+#*# control = pid
+#*# pid_kp = 36.622
+#*# pid_ki = 12.850
+#*# pid_kd = 26.094
+#*#
+#*# [stepper_z]
+#*# position_endstop = 0.600
